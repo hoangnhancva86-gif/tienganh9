@@ -1,0 +1,108 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || auth.token.email === 'hoangnhancva86@gmail.com')",
+        ".validate": "newData.val() === true"
+      }
+    },
+
+    "users": {
+      ".indexOn": ["teacherUid"],
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || auth.token.email === 'hoangnhancva86@gmail.com' || (query.orderByChild === 'teacherUid' && query.equalTo === auth.uid))",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || data.child('teacherUid').val() === auth.uid || root.child('admins').child(auth.uid).val() === true || auth.token.email === 'hoangnhancva86@gmail.com')",
+        ".write": "auth != null && (auth.uid === $uid || (data.child('teacherUid').val() === auth.uid && !newData.exists()) || root.child('admins').child(auth.uid).val() === true || auth.token.email === 'hoangnhancva86@gmail.com')",
+        ".validate": "!newData.exists() || (newData.hasChildren(['role', 'username', 'fullName']) && ((newData.child('role').val() === 'student' && (!data.exists() || data.child('role').val() === 'student') && (!data.exists() || newData.child('teacherUid').val() === data.child('teacherUid').val() || root.child('admins').child(auth.uid).val() === true || auth.token.email === 'hoangnhancva86@gmail.com')) || (newData.child('role').val() === 'teacher' && (data.child('role').val() === 'teacher' || root.child('admins').child(auth.uid).val() === true || auth.token.email === 'hoangnhancva86@gmail.com' || root.child('teacherCodes').child(newData.child('activationCode').val()).child('used').val() === false))))",
+        "username": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "fullName": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "className": { ".validate": "newData.isString() && newData.val().length <= 50" },
+        "school": { ".validate": "newData.isString() && newData.val().length <= 150" },
+        "ward": { ".validate": "newData.isString() && newData.val().length <= 150" },
+        "role": { ".validate": "newData.val() === 'student' || newData.val() === 'teacher'" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "teacherUid": { ".validate": "newData.isString() && root.child('publicTeachers').child(newData.val()).exists()" },
+        "activationCode": { ".validate": "newData.isString() && newData.val().length <= 64" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "publicTeachers": {
+      ".read": true,
+      "$uid": {
+        ".write": "auth != null && ((auth.uid === $uid && newData.parent().parent().child('users').child($uid).child('role').val() === 'teacher') || root.child('admins').child(auth.uid).val() === true || auth.token.email === 'hoangnhancva86@gmail.com')",
+        ".validate": "!newData.exists() || newData.hasChildren(['fullName', 'email'])",
+        "fullName": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "email": { ".validate": "newData.isString() && newData.val().length <= 150" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "teacherCodes": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || auth.token.email === 'hoangnhancva86@gmail.com')",
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || auth.token.email === 'hoangnhancva86@gmail.com' || (data.exists() && data.child('used').val() === false && newData.child('used').val() === true && newData.child('usedBy').val() === auth.uid))",
+        ".validate": "!newData.exists() || (newData.hasChildren(['used', 'createdAt', 'createdBy']) && newData.child('used').isBoolean())",
+        "used": { ".validate": "newData.isBoolean()" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "createdBy": { ".validate": "newData.isString()" },
+        "note": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "usedBy": { ".validate": "newData.isString()" },
+        "usedAt": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "settings": {
+      "geminiApiKey": {
+        ".read": "auth != null",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || auth.token.email === 'hoangnhancva86@gmail.com')"
+      },
+      "apiKeyPool": {
+        ".read": "auth != null",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || auth.token.email === 'hoangnhancva86@gmail.com')"
+      },
+      "googleSheet": {
+        ".read": "auth != null",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || auth.token.email === 'hoangnhancva86@gmail.com')"
+      }
+    },
+
+    "progress": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || auth.token.email === 'hoangnhancva86@gmail.com')",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('teacherUid').val() === auth.uid)",
+        ".write": "auth != null && (auth.uid === $uid || (root.child('users').child($uid).child('teacherUid').val() === auth.uid && !newData.exists()) || root.child('admins').child(auth.uid).val() === true || auth.token.email === 'hoangnhancva86@gmail.com')"
+      }
+    },
+
+    "quizHistory": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || auth.token.email === 'hoangnhancva86@gmail.com')",
+      "$uid": {
+        ".indexOn": ["completedAt"],
+        ".read": "auth != null && (auth.uid === $uid || root.child('users').child($uid).child('teacherUid').val() === auth.uid)",
+        ".write": "auth != null && (auth.uid === $uid || (root.child('users').child($uid).child('teacherUid').val() === auth.uid && !newData.exists()) || root.child('admins').child(auth.uid).val() === true || auth.token.email === 'hoangnhancva86@gmail.com')"
+      }
+    },
+
+    "honorFeed": {
+      "$day": {
+        ".read": "auth != null",
+        "$id": {
+          ".write": "auth != null && (newData.child('uid').val() === auth.uid || data.child('uid').val() === auth.uid || root.child('users').child(data.child('uid').val()).child('teacherUid').val() === auth.uid || root.child('admins').child(auth.uid).val() === true || auth.token.email === 'hoangnhancva86@gmail.com')",
+          ".validate": "!newData.exists() || newData.hasChildren(['uid', 'fullName', 'className', 'score', 'totalQuestions', 'completedAt'])"
+        }
+      }
+    },
+
+    "cache": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    }
+  }
+}
